@@ -305,6 +305,14 @@
   .cd-unit { text-align: center; min-width: 52px; }
   .cd-num { font-size: 28px; font-weight: 700; color: var(--mint-deep); font-family: 'Cormorant Garamond', serif; }
   .cd-lbl { font-size: 10px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--gold-deep); font-weight: 700; }
+  .countdown-box { max-width: 100%; }
+  .countdown-box > div:first-child { text-align: center; }
+  @media (max-width: 480px) {
+    .countdown-box { padding: 11px 12px; }
+    .countdown-grid { gap: 8px; }
+    .cd-unit { min-width: 44px; }
+    .cd-num { font-size: 24px; }
+  }
 
   .accordion-stack { display: flex; flex-direction: column; gap: 15px; perspective: 1200px; }
   .fold-panel {
@@ -2866,11 +2874,20 @@
     const topBride = realPlayers.filter(s => s.side === 'Bride').sort((a, b) => b.score - a.score).slice(0, 3);
     const medals = ['🥇', '🥈', '🥉'];
     const esc = v => String(v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    // Sheets auto-converts "8/8" to a date; turn it back for display.
+    const fixItems = v => {
+      v = String(v);
+      const t = v.match(/^\w{3} (\w{3}) (\d{1,2}) \d{4}/);
+      const mi = t ? ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'].indexOf(t[1]) : -1;
+      if (mi > -1) return `${mi + 1}/${Number(t[2])}`;
+      const n = v.match(/^(\d{1,2})\/(\d{1,2})\/\d{4}$/);
+      return n ? `${n[1]}/${n[2]}` : v;
+    };
     const rowHtml = (s, rankIdx) => `<tr>
         <td><strong>${medals[rankIdx] || ''} ${esc(s.name)}</strong></td>
         <td>${s.side === 'Groom' ? '🏍️ Groom' : '🛵 Bride'}</td>
         <td style="color:var(--mint-deep);font-weight:700;">${esc(s.score)}</td>
-        <td>${esc(s.items || '—')}</td>
+        <td>${esc(fixItems(s.items || '—'))}</td>
         <td>${esc(s.rsvp || '—')}</td>
         <td>${esc(s.accom || '—')}</td>
         <td style="font-size:10.5px;color:var(--forest-muted);white-space:nowrap;">${esc(formatTs(s.timestamp || s.ts))}</td>
@@ -3025,7 +3042,9 @@
   }
 
   function downloadIcs(filename, summary, dtStart, dtEnd, location, desc) {
-    const ics = ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//LupusEtLepus//Wedding2027//EN','BEGIN:VEVENT',`UID:${filename}-${Date.now()}@lupusetlepus`,`DTSTART:${dtStart}`,`DTEND:${dtEnd}`,`SUMMARY:${summary}`,`LOCATION:${location}`,`DESCRIPTION:${desc}`,'BEGIN:VALARM','TRIGGER:-P7D','ACTION:DISPLAY',`DESCRIPTION:1 Week Reminder: ${summary}`,'END:VALARM','END:VEVENT','END:VCALENDAR'].join('\r\n');
+    const icsText = s => String(s).replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\n/g, '\\n');
+    const stamp = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d+Z$/, 'Z');
+    const ics = ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//LupusEtLepus//Wedding2027//EN','BEGIN:VEVENT',`UID:${filename}-${Date.now()}@lupusetlepus`,`DTSTAMP:${stamp}`,`DTSTART:${dtStart}`,`DTEND:${dtEnd}`,`SUMMARY:${icsText(summary)}`,`LOCATION:${icsText(location)}`,`DESCRIPTION:${icsText(desc)}`,'BEGIN:VALARM','TRIGGER:-P7D','ACTION:DISPLAY',`DESCRIPTION:${icsText('1 Week Reminder: ' + summary)}`,'END:VALARM','END:VEVENT','END:VCALENDAR'].join('\r\n');
     const url = URL.createObjectURL(new Blob([ics], { type: 'text/calendar;charset=utf-8' }));
     const a = document.createElement('a'); a.href = url; a.download = filename; a.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
@@ -3053,7 +3072,7 @@
       presetBhopal: '🏛️ Bhopal Events Only', presetVaishali: '✨ Vaishali Reception Only', presetAll: '🎉 Attending All Events',
       heroDates: '8 – 12 February 2027 · Bhopal &amp; Vaishali, Delhi NCR',
       cdLocked: 'Scratch any medallion below to unlock the live countdown',
-      cdLive: 'Counting down to Varmala &amp; Ferrey · 10 February 2027',
+      cdLive: '⏳ Countdown to Bhopal Celebrations (9 Feb 2027)',
       rsvpBtn: '💌 RSVP Now', replayBtn: '🎮 Play Again'
     },
     hi: {
@@ -3065,7 +3084,7 @@
       presetBhopal: '🏛️ केवल भोपाल समारोह', presetVaishali: '✨ केवल वैशाली रिसेप्शन', presetAll: '🎉 सभी समारोहों में शामिल',
       heroDates: '8 – 12 फ़रवरी 2027 · भोपाल एवं वैशाली, दिल्ली एनसीआर',
       cdLocked: 'लाइव काउंटडाउन देखने के लिए नीचे का मेडल स्क्रैच करें',
-      cdLive: 'वरमाला एवं फेरे का काउंटडाउन · 10 फ़रवरी 2027',
+      cdLive: '⏳ भोपाल समारोह की उलटी गिनती (9 फ़रवरी 2027)',
       rsvpBtn: '💌 अभी RSVP करें', replayBtn: '🎮 फिर से खेलें'
     },
     ru: {
@@ -3077,7 +3096,7 @@
       presetBhopal: '🏛️ Только Бхопал', presetVaishali: '✨ Только приём в Вайшали', presetAll: '🎉 На все торжества',
       heroDates: '8 – 12 февраля 2027 · Бхопал и Вайшали, Дели NCR',
       cdLocked: 'Сотрите медальон ниже, чтобы открыть обратный отсчёт',
-      cdLive: 'До церемонии Вармала и Фере · 10 февраля 2027',
+      cdLive: '⏳ До начала торжеств в Бхопале (9 фев 2027)',
       rsvpBtn: '💌 Подтвердить участие', replayBtn: '🎮 Играть снова'
     },
     de: {
@@ -3089,7 +3108,7 @@
       presetBhopal: '🏛️ Nur Bhopal-Feiern', presetVaishali: '✨ Nur Empfang Vaishali', presetAll: '🎉 Bei allen Feiern dabei',
       heroDates: '8. – 12. Februar 2027 · Bhopal &amp; Vaishali, Delhi NCR',
       cdLocked: 'Rubbeln Sie ein Medaillon frei für den Countdown',
-      cdLive: 'Countdown bis Varmala &amp; Ferrey · 10. Februar 2027',
+      cdLive: '⏳ Countdown zu den Feiern in Bhopal (9. Feb 2027)',
       rsvpBtn: '💌 Jetzt zusagen', replayBtn: '🎮 Nochmal spielen'
     }
   };
