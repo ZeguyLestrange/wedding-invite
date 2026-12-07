@@ -1332,14 +1332,15 @@
     const topGroom = realPlayers.filter(s => s.side === 'Groom').sort((a, b) => b.score - a.score).slice(0, 3);
     const topBride = realPlayers.filter(s => s.side === 'Bride').sort((a, b) => b.score - a.score).slice(0, 3);
     const medals = ['🥇', '🥈', '🥉'];
+    const esc = v => String(v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     const rowHtml = (s, rankIdx) => `<tr>
-        <td><strong>${medals[rankIdx] || ''} ${s.name}</strong></td>
+        <td><strong>${medals[rankIdx] || ''} ${esc(s.name)}</strong></td>
         <td>${s.side === 'Groom' ? '🏍️ Groom' : '🛵 Bride'}</td>
-        <td style="color:var(--mint-deep);font-weight:700;">${s.score}</td>
-        <td>${s.items || '—'}</td>
-        <td>${s.rsvp || '—'}</td>
-        <td>${s.accom || '—'}</td>
-        <td style="font-size:10.5px;color:var(--forest-muted);white-space:nowrap;">${formatTs(s.timestamp || s.ts)}</td>
+        <td style="color:var(--mint-deep);font-weight:700;">${esc(s.score)}</td>
+        <td>${esc(s.items || '—')}</td>
+        <td>${esc(s.rsvp || '—')}</td>
+        <td>${esc(s.accom || '—')}</td>
+        <td style="font-size:10.5px;color:var(--forest-muted);white-space:nowrap;">${esc(formatTs(s.timestamp || s.ts))}</td>
       </tr>`;
     const combinedTop = [
       ...topGroom.map((s, i) => rowHtml(s, i)),

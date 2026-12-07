@@ -915,6 +915,21 @@
 (() => {
   'use strict';
 
+  // iOS < 16 lacks roundRect
+  if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D.prototype.roundRect) {
+    CanvasRenderingContext2D.prototype.roundRect = function (x, y, w, h, r) {
+      const [a, b = a, c = a, d = b] = Array.isArray(r) ? r : [r || 0];
+      const m = Math.min(Math.abs(w), Math.abs(h)) / 2;
+      const [tl, tr, br, bl] = [a, b, c, d].map(v => Math.min(Math.max(v, 0), m));
+      this.moveTo(x + tl, y);
+      this.arcTo(x + w, y, x + w, y + h, tr);
+      this.arcTo(x + w, y + h, x, y + h, br);
+      this.arcTo(x, y + h, x, y, bl);
+      this.arcTo(x, y, x + w, y, tl);
+      this.closePath();
+    };
+  }
+
   const EDITION = 'bride';
   const STORAGE_KEY = 'lupus_lepus_scores_v3';
   const RSVP_PRIMARY = {"name": "Sameer Pathak", "phone": "919586882041", "display": "+91 95868 82041"};
@@ -2846,14 +2861,15 @@
     const topGroom = realPlayers.filter(s => s.side === 'Groom').sort((a, b) => b.score - a.score).slice(0, 3);
     const topBride = realPlayers.filter(s => s.side === 'Bride').sort((a, b) => b.score - a.score).slice(0, 3);
     const medals = ['🥇', '🥈', '🥉'];
+    const esc = v => String(v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     const rowHtml = (s, rankIdx) => `<tr>
-        <td><strong>${medals[rankIdx] || ''} ${s.name}</strong></td>
+        <td><strong>${medals[rankIdx] || ''} ${esc(s.name)}</strong></td>
         <td>${s.side === 'Groom' ? '🏍️ Groom' : '🛵 Bride'}</td>
-        <td style="color:var(--mint-deep);font-weight:700;">${s.score}</td>
-        <td>${s.items || '—'}</td>
-        <td>${s.rsvp || '—'}</td>
-        <td>${s.accom || '—'}</td>
-        <td style="font-size:10.5px;color:var(--forest-muted);white-space:nowrap;">${formatTs(s.timestamp || s.ts)}</td>
+        <td style="color:var(--mint-deep);font-weight:700;">${esc(s.score)}</td>
+        <td>${esc(s.items || '—')}</td>
+        <td>${esc(s.rsvp || '—')}</td>
+        <td>${esc(s.accom || '—')}</td>
+        <td style="font-size:10.5px;color:var(--forest-muted);white-space:nowrap;">${esc(formatTs(s.timestamp || s.ts))}</td>
       </tr>`;
     const combinedTop = [
       ...topGroom.map((s, i) => rowHtml(s, i)),
